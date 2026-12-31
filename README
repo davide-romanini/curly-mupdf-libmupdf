@@ -1,3 +1,17 @@
+CURLY MUPDF NOTICE
+
+This is a fork of mupdf with purpose of creating a customized android mupdf viewer with curl
+support.
+
+Summary of changes (based on tag 1.28.5):
+
+ - add webp image decoding using libwebp (in thirdparty)
+ - add jni wrapper for platform/x11/curl_stream.c CurlInputStream
+ - fixed a couple of bugs in jni and mucbz
+    * FitzInputStream_readArray didn't return EOF causing infinite loops
+    * fz_throw_java_and_detach_thread didn't translate TryLaterException to FZ_ERROR_TRYLATER
+    * cbz_load_page didn't rethrow FZ_ERROR_TRYLATER
+
 ABOUT
 
 MuPDF is a lightweight open source software framework for viewing and converting
