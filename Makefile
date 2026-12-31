@@ -161,6 +161,11 @@ $(OUT)/source/fitz/zxingbarcode.o : source/fitz/zxingbarcode.cpp
 	$(CXX_CMD) $(WARNING_CFLAGS) $(LIB_CFLAGS) $(THIRD_CFLAGS) $(ZXINGCPP_CFLAGS) $(ZXINGCPP_LANGFLAGS)
 endif
 
+ifeq ($(HAVE_LIBWEBP),yes)
+$(OUT)/source/fitz/load-webp.o : source/fitz/load-webp.c
+	$(CC_CMD) $(WARNING_CFLAGS) $(LIB_CFLAGS) $(THIRD_CFLAGS)
+endif
+
 $(OUT)/platform/%.o : platform/%.c
 	$(CC_CMD) $(WARNING_CFLAGS)
 

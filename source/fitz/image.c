@@ -824,6 +824,11 @@ compressed_image_get_pixmap(fz_context *ctx, fz_image *image_, fz_irect *subarea
 	case FZ_IMAGE_PNG:
 		tile = fz_load_png(ctx, image->buffer->buffer->data, image->buffer->buffer->len);
 		break;
+#ifdef HAVE_LIBWEBP
+    case FZ_IMAGE_WEBP:
+        tile = fz_load_webp(ctx, image->buffer->buffer->data, image->buffer->buffer->len);
+        break;
+#endif
 	case FZ_IMAGE_GIF:
 		tile = fz_load_gif(ctx, image->buffer->buffer->data, image->buffer->buffer->len);
 		break;
@@ -1432,6 +1437,9 @@ fz_image_type_name(int type)
 	case FZ_IMAGE_PNG: return "png";
 	case FZ_IMAGE_PNM: return "pnm";
 	case FZ_IMAGE_TIFF: return "tiff";
+#ifdef HAVE_LIBWEBP
+    case FZ_IMAGE_WEBP: return "webp";
+#endif
 	}
 }
 
@@ -1454,6 +1462,9 @@ fz_lookup_image_type(const char *type)
 	if (!strcmp(type, "png")) return FZ_IMAGE_PNG;
 	if (!strcmp(type, "pnm")) return FZ_IMAGE_PNM;
 	if (!strcmp(type, "tiff")) return FZ_IMAGE_TIFF;
+#ifdef HAVE_LIBWEBP
+    if (!strcmp(type, "webp")) return FZ_IMAGE_WEBP;
+#endif
 	return FZ_IMAGE_UNKNOWN;
 }
 
@@ -1491,6 +1502,10 @@ fz_recognize_image_format(fz_context *ctx, unsigned char p[8])
 		return FZ_IMAGE_JBIG2;
 	if (p[0] == '8' && p[1] == 'B' && p[2] == 'P' && p[3] == 'S')
 		return FZ_IMAGE_PSD;
+#ifdef HAVE_LIBWEBP
+    if (p[0] == 'R' && p[1] == 'I' && p[2] == 'F' && p[3] == 'F')
+        return FZ_IMAGE_WEBP;
+#endif
 	return FZ_IMAGE_UNKNOWN;
 }
 
@@ -1545,6 +1560,11 @@ fz_new_image_from_buffer(fz_context *ctx, fz_buffer *buffer)
 		fz_load_jbig2_info(ctx, buf, len, &w, &h, &xres, &yres, &cspace);
 		bpc = 1;
 		break;
+#ifdef HAVE_LIBWEBP
+    case FZ_IMAGE_WEBP:
+        fz_load_webp_info(ctx, buf, len, &w, &h, &xres, &yres, &cspace);
+        break;
+#endif
 	default:
 		fz_throw(ctx, FZ_ERROR_FORMAT, "unknown image file format");
 	}

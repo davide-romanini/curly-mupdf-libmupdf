@@ -61,7 +61,7 @@ output(const char *fmt, ...)
 #define DEBUG_MESSAGE(A) do { } while(0)
 #endif
 
-#define BLOCK_SHIFT 18
+#define BLOCK_SHIFT 20
 #define BLOCK_SIZE (1<<BLOCK_SHIFT)
 
 #define HAVE_BLOCK(map, num) (((map)[(num)>>3] & (1<<((num) & 7))) != 0)
@@ -96,7 +96,7 @@ typedef struct curlstate
 	size_t current_fill_end;
 	/* END: The above entries are protected by the lock */
 
-	void (*more_data)(void *,int);
+	void (*more_data)(void *,int,int);
 	void *more_data_arg;
 
 	unsigned char public_buffer[4096];
@@ -436,12 +436,12 @@ static int cs_next(fz_context *ctx, fz_stream *stream, size_t len)
 			unlock(state);
 			fz_throw(ctx, err_type, "read of a block we don't have (C) (offset=%ld)", read_point);
 		}
-		block++;
 		memcpy(buf, state->buffer + read_point, left_over);
 		buf += left_over;
 		read_point += left_over;
 		len -= left_over;
 		len_read += left_over;
+        block++;
 	}
 
 	/* Copy any complete blocks */
@@ -461,12 +461,12 @@ static int cs_next(fz_context *ctx, fz_stream *stream, size_t len)
 			/* Otherwise, we got at least one byte, so we can safely return that. */
 			return *stream->rp++;
 		}
-		block++;
 		memcpy(buf, state->buffer + read_point, BLOCK_SIZE);
 		buf += BLOCK_SIZE;
 		read_point += BLOCK_SIZE;
 		len -= BLOCK_SIZE;
 		len_read += BLOCK_SIZE;
+        block++;
 	}
 
 	/* Copy any trailing bytes */
@@ -548,25 +548,39 @@ static void cs_seek(fz_context *ctx, fz_stream *stm, int64_t offset, int whence)
 		stm->pos = 0;
 }
 
+// return percent progress or -1 if not known
+static int get_progress(curlstate *state) {
+    if(state->map == NULL)
+        return -1;
+    size_t tot_fetched = 0;
+    for(size_t i = 0; i < state->map_length; i++) {
+        if(HAVE_BLOCK(state->map, i))
+            tot_fetched++;
+    }
+    return (tot_fetched * 100) / state->map_length;
+}
+
 static void
 fetcher_thread(curlstate *state)
 {
 	/* Keep fetching chunks on a background thread until
 	 * either we have to kill the thread, or the fetch
 	 * is complete. */
+    int progress = 0;
 	while (1) {
 		int complete;
 		lock(state);
 		complete = state->complete || state->kill_thread;
+        progress = get_progress(state);
 		unlock(state);
 		if (complete)
 			break;
 		fetch_chunk(state);
 		if (state->more_data)
-			state->more_data(state->more_data_arg, 0);
+			state->more_data(state->more_data_arg, 0, progress);
 	}
 	if (state->more_data)
-		state->more_data(state->more_data_arg, 1);
+		state->more_data(state->more_data_arg, 1, progress);
 	lock(state);
 	state->complete = 1;
 	unlock(state);
@@ -589,7 +603,7 @@ pthread_thread(void *arg)
 }
 #endif
 
-fz_stream *fz_open_url(fz_context *ctx, const char *url, int kbps, void (*more_data)(void *,int), void *more_data_arg)
+fz_stream *fz_open_url(fz_context *ctx, const char *url, int kbps, void (*more_data)(void *,int,int), void *more_data_arg)
 {
 	struct curlstate *state;
 	fz_stream *stm;
@@ -613,7 +627,7 @@ fz_stream *fz_open_url(fz_context *ctx, const char *url, int kbps, void (*more_d
 	curl_easy_setopt(state->easy, CURLOPT_SSL_VERIFYHOST, 0);
 	curl_easy_setopt(state->easy, CURLOPT_MAX_RECV_SPEED_LARGE, kbps * 1024);
 	curl_easy_setopt(state->easy, CURLOPT_HEADERFUNCTION, on_curl_header);
-	curl_easy_setopt(state->easy, CURLOPT_WRITEHEADER, state);
+	curl_easy_setopt(state->easy, CURLOPT_HEADERDATA, state);
 	curl_easy_setopt(state->easy, CURLOPT_WRITEFUNCTION, on_curl_data);
 	curl_easy_setopt(state->easy, CURLOPT_WRITEDATA, state);
 	curl_easy_setopt(state->easy, CURLOPT_FAILONERROR, 1L);
@@ -637,7 +651,6 @@ fz_stream *fz_open_url(fz_context *ctx, const char *url, int kbps, void (*more_d
 #else
 	if (pthread_mutex_init(&state->mutex, NULL))
 		fz_throw(ctx, FZ_ERROR_GENERIC, "mutex creation failed");
-
 	if (pthread_create(&state->thread, NULL, pthread_thread, state))
 		fz_throw(ctx, FZ_ERROR_GENERIC, "thread creation failed");
 #endif

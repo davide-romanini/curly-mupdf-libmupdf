@@ -49,6 +49,9 @@ static const char *cbz_ext_list[] = {
 	".tif",
 	".tiff",
 	".wdp",
+#ifdef HAVE_LIBWEBP
+    ".webp",
+#endif
 	NULL
 };
 
@@ -260,6 +263,7 @@ cbz_load_page(fz_context *ctx, fz_document *doc_, int chapter, int number)
 	}
 	fz_catch(ctx)
 	{
+		fz_rethrow_if(ctx, FZ_ERROR_TRYLATER);
 		fz_report_error(ctx);
 		fz_warn(ctx, "cannot decode image on page, leaving it blank");
 	}

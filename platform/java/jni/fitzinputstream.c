@@ -133,6 +133,8 @@ FUN(FitzInputStream_readArray)(JNIEnv *env, jobject self, jobject jarr, jint off
 	jbyte *arr = NULL;
 	jint n = 0;
 
+    if (stm->eof) return EOF;
+
 	if (!ctx || !stm) return -1;
 	if (!jarr) jni_throw_arg(env, "buffer must not be null");
 
@@ -175,4 +177,120 @@ FUN(FitzInputStream_close)(JNIEnv *env, jobject self)
 	if (closed) jni_throw_uoe_void(env, "stream closed");
 
 	(*env)->SetBooleanField(env, self, fid_FitzInputStream_closed, JNI_TRUE);
+}
+
+JNIEXPORT jlong JNICALL
+FUN(FitzSeekableInputStream_position)(JNIEnv *env, jobject self) {
+    fz_context *ctx = get_context(env);
+    fz_stream *stm = from_FitzInputStream_safe(env, self);
+    jlong position = 0;
+    jboolean closed = JNI_TRUE;
+
+    if (!ctx || !stm) return -1;
+    if (stm->seek == NULL) jni_throw_uoe(env, "position not supported");
+
+    closed = (*env)->GetBooleanField(env, self, fid_FitzInputStream_closed);
+    if (closed) jni_throw_uoe(env, "stream closed");
+
+    fz_try(ctx)
+        position = fz_tell(ctx, stm);
+    fz_catch(ctx)
+        jni_rethrow(env, ctx);
+
+    return position;
+}
+
+JNIEXPORT jlong JNICALL
+FUN(FitzSeekableInputStream_seek)(JNIEnv *env, jobject self, jlong offset,
+                                                         jint whence) {
+    jlong ret = 0;
+    fz_context *ctx = get_context(env);
+    fz_stream *stm = from_FitzInputStream_safe(env, self);
+    jboolean closed = JNI_TRUE;
+
+    if (!ctx || !stm) return -1;
+    if (stm->seek == NULL) jni_throw_uoe(env, "seek not supported");
+
+    closed = (*env)->GetBooleanField(env, self, fid_FitzInputStream_closed);
+    if (closed) jni_throw_uoe(env, "stream closed");
+
+    fz_try(ctx) {
+        fz_seek(ctx, stm, offset, whence);
+        ret = fz_tell(ctx, stm);
+    }
+    fz_catch(ctx)
+        jni_rethrow(env, ctx);
+
+    return ret;
+}
+
+struct curl_progress_ctx {
+    JavaVM *vm;
+    jobject cb;
+};
+
+void curl_progress_callback(void *user_data, int download_finished_or_stopped, int progress) {
+    if(!user_data) return;
+    struct curl_progress_ctx *ctx = (struct curl_progress_ctx *) user_data;
+    JNIEnv *env;
+    jint result = (*ctx->vm)->AttachCurrentThread(ctx->vm, &env, NULL);
+    if (result != 0) {
+        return;
+    }
+    (*env)->CallVoidMethod(env, ctx->cb, mid_ProgressCallback_onProgress, (jboolean)download_finished_or_stopped, (jint)progress);
+    if((*env)->ExceptionOccurred(env)) {
+        (*env)->ExceptionClear(env);
+    }
+    if(download_finished_or_stopped) {
+        // will not be called again
+        (*env)->DeleteGlobalRef(env, ctx->cb);
+    }
+    (*ctx->vm)->DetachCurrentThread(ctx->vm);
+    if(download_finished_or_stopped) {
+        free(ctx);
+    }
+}
+
+JNIEXPORT jlong JNICALL
+FUN(CurlInputStream_openUrl)(JNIEnv *env, jclass clazz, jstring jurl, jobject cb) {
+    extern fz_stream *fz_open_url(fz_context *ctx, const char *url, int kbps,
+                                  void (*on_data)(void*,int,int), void *arg);
+    fz_stream *ret = NULL;
+    fz_context *ctx = get_context(env);
+    if(!ctx) return jlong_cast(NULL);
+
+    jint url_length = (*env)->GetStringUTFLength(env, jurl);
+    // impose a limit on long urls
+    if(url_length > 2048) {
+        jni_throw_run(env, "url too long (exceeds 2048 bytes)");
+    }
+
+    const char *url = (*env)->GetStringUTFChars(env, jurl, NULL);
+    if (!url) jni_throw_run(env, "cannot get characters in url string");
+
+    // url is not necessarily null terminated, copy it on the stack
+    char null_terminated_url[url_length + 1];
+    memcpy(null_terminated_url, url, url_length);
+    null_terminated_url[url_length] = '\0';
+    (*env)->ReleaseStringUTFChars(env, jurl, url);
+
+    struct curl_progress_ctx *cb_ctx = NULL;
+    if(cb != NULL) {
+        cb_ctx = malloc(sizeof(struct curl_progress_ctx));
+        if(cb_ctx != NULL) {
+            jint result = (*env)->GetJavaVM(env, &cb_ctx->vm);
+            if(result != 0) {
+                free(cb_ctx);
+                cb_ctx = NULL;
+            } else {
+                cb_ctx->cb = (*env)->NewGlobalRef(env, cb);
+            }
+        }
+    }
+    fz_try(ctx)
+        ret = fz_open_url(ctx, null_terminated_url, 0, cb_ctx ? curl_progress_callback : NULL, cb_ctx);
+    fz_catch(ctx)
+        jni_rethrow(env, ctx);
+
+    return jlong_cast(ret);
 }

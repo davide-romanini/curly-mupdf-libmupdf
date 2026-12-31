@@ -41,7 +41,7 @@ public class FitzInputStream extends InputStream
 		finalize();
 	}
 
-	private FitzInputStream(long p) {
+	FitzInputStream(long p) {
 		pointer = p;
 		markpos = -1;
 		closed = false;

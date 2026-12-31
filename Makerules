@@ -95,6 +95,11 @@ ifeq ($(archive),yes)
   USE_LIBARCHIVE := yes
 endif
 
+ifeq ($(webp),yes)
+  HAVE_LIBWEBP := yes
+  CFLAGS += -DHAVE_LIBWEBP
+endif
+
 ifeq ($(commercial),yes)
   build_suffix := $(build_suffix)-commercial
   CFLAGS += -DHAVE_SMARTOFFICE

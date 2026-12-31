@@ -96,6 +96,11 @@ ifdef USE_LEPTONICA
 LOCAL_CFLAGS += -DHAVE_LEPTONICA
 LOCAL_CFLAGS += $(filter-out -I%,$(LEPTONICA_CFLAGS))
 endif
+ifdef USE_LIBWEBP
+LOCAL_CFLAGS += -DHAVE_LIBWEBP
+LOCAL_CFLAGS += $(filter-out -I%,$(WEBP_CFLAGS))
+LOCAL_C_INCLUDES += $(patsubst -I%,$(MUPDF_PATH)/%/src,$(filter -I%,$(WEBP_CFLAGS)))
+endif
 
 LOCAL_CFLAGS += $(filter-out -I%,$(EXTRACT_CFLAGS))
 
@@ -111,9 +116,13 @@ LOCAL_SRC_FILES += $(wildcard $(MUPDF_PATH)/source/helpers/pkcs7/*.c)
 LOCAL_SRC_FILES += $(wildcard $(MUPDF_PATH)/generated/resources/fonts/urw/*.c)
 LOCAL_SRC_FILES += $(wildcard $(MUPDF_PATH)/generated/resources/hyphen/*.c)
 
-LOCAL_CFLAGS += $(MUPDF_EXTRA_CFLAGS)
+# ------ curl support https://github.com/vvb2060/curl-android
+LOCAL_SRC_FILES += $(MUPDF_PATH)/platform/x11/curl_stream.c
 
+LOCAL_CFLAGS += $(MUPDF_EXTRA_CFLAGS)
+LOCAL_STATIC_LIBRARIES += curl_static
 include $(BUILD_STATIC_LIBRARY)
+$(call import-module,prefab/curl)
 
 # --- Build local static libraries for thirdparty libraries ---
 
@@ -215,6 +224,16 @@ include $(BUILD_STATIC_LIBRARY)
 
 endif
 
+ifdef USE_LIBWEBP
+include $(CLEAR_VARS)
+LOCAL_MODULE += mupdf_thirdparty_libwebp
+LOCAL_SRC_FILES += $(patsubst %,$(MUPDF_PATH)/%,$(WEBP_SRC))
+LOCAL_C_INCLUDES += $(patsubst -I%,$(MUPDF_PATH)/%,$(filter -I%,$(WEBP_CFLAGS) $(WEBP_BUILD_CFLAGS)))
+LOCAL_CFLAGS += $(filter-out -I%,$(WEBP_CFLAGS) $(WEBP_BUILD_CFLAGS))
+LOCAL_CFLAGS += $(MUPDF_EXTRA_CFLAGS)
+include $(BUILD_STATIC_LIBRARY)
+endif
+
 ifdef USE_LEPTONICA
 # --- Build local static library for leptonica ---
 
@@ -269,6 +288,9 @@ LOCAL_STATIC_LIBRARIES += mupdf_thirdparty_mujs
 LOCAL_STATIC_LIBRARIES += mupdf_thirdparty_openjpeg
 LOCAL_STATIC_LIBRARIES += mupdf_thirdparty_brotli
 LOCAL_STATIC_LIBRARIES += mupdf_thirdparty_cmarkgfm
+ifdef USE_LIBWEBP
+LOCAL_STATIC_LIBRARIES += mupdf_thirdparty_libwebp
+endif
 
 ifdef USE_LEPTONICA
 LOCAL_STATIC_LIBRARIES += mupdf_thirdparty_leptonica

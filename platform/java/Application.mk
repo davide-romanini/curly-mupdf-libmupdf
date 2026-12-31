@@ -1,3 +1,3 @@
-ifdef USE_TESSERACT
+# this is needed when linking with curl
 APP_STL := c++_static
-endif
+USE_LIBWEBP := yes

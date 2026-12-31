@@ -365,7 +365,7 @@ void pdfapp_open(pdfapp_t *app, char *filename, int reload)
 
 #ifdef HAVE_CURL
 static void
-pdfapp_more_data(void *app_, int complete)
+pdfapp_more_data(void *app_, int complete, int progress)
 {
 	pdfapp_t *app = (pdfapp_t *)app_;
 	if (complete && app->outline_deferred == PDFAPP_OUTLINE_DEFERRED)
@@ -375,6 +375,10 @@ pdfapp_more_data(void *app_, int complete)
 	}
 	else if (app->incomplete)
 		winreloadpage(app);
+}
+
+static void pdfapp_more_data_prog(void *app_, int complete) {
+    pdfapp_more_data(app_, complete, 0);
 }
 #endif
 
@@ -464,7 +468,7 @@ void pdfapp_open_progressive(pdfapp_t *app, char *filename, int reload, int kbps
 		}
 		else if (kbps > 0)
 		{
-			app->stream = fz_open_file_progressive(ctx, filename, kbps, pdfapp_more_data, app);
+			app->stream = fz_open_file_progressive(ctx, filename, kbps, pdfapp_more_data_prog, app);
 			while (1)
 			{
 				fz_try(ctx)

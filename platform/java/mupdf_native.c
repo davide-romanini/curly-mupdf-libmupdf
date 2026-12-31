@@ -149,6 +149,7 @@ static jclass cls_Path;
 static jclass cls_PathWalker;
 static jclass cls_Pixmap;
 static jclass cls_Point;
+static jclass cls_ProgressCallback;
 static jclass cls_Quad;
 static jclass cls_Rect;
 static jclass cls_RuntimeException;
@@ -463,6 +464,7 @@ static jmethodID mid_PathWalker_closePath;
 static jmethodID mid_PathWalker_curveTo;
 static jmethodID mid_PathWalker_lineTo;
 static jmethodID mid_PathWalker_moveTo;
+static jmethodID mid_ProgressCallback_onProgress;
 static jmethodID mid_Path_init;
 static jmethodID mid_Pixmap_init;
 static jmethodID mid_Point_init;
@@ -968,12 +970,13 @@ static void fz_throw_java_and_detach_thread(fz_context *ctx, JNIEnv *env, jboole
 			const char *p = (*env)->GetStringUTFChars(env, msg, NULL);
 			if (p)
 			{
+                enum fz_error_type errcode = (*env)->IsInstanceOf(env, ex, cls_TryLaterException) ? FZ_ERROR_TRYLATER : FZ_ERROR_GENERIC;
 				char buf[256];
 				fz_strlcpy(buf, p, sizeof buf);
 				(*env)->ReleaseStringUTFChars(env, msg, p);
 				if (detach)
 					(*jvm)->DetachCurrentThread(jvm);
-				fz_throw(ctx, FZ_ERROR_GENERIC, "%s", buf);
+				fz_throw(ctx, errcode, "%s", buf);
 			}
 		}
 	}
@@ -1302,6 +1305,9 @@ static int find_fids(JNIEnv *env)
 	mid_PathWalker_lineTo = get_method(&err, env, "lineTo", "(FF)V");
 	mid_PathWalker_curveTo = get_method(&err, env, "curveTo", "(FFFFFF)V");
 	mid_PathWalker_closePath = get_method(&err, env, "closePath", "()V");
+
+    cls_ProgressCallback = get_class(&err, env, PKG"ProgressCallback");
+    mid_ProgressCallback_onProgress = get_method(&err, env, "onProgress", "(ZI)V");
 
 	cls_PDFAnnotation = get_class(&err, env, PKG"PDFAnnotation");
 	fid_PDFAnnotation_pointer = get_field(&err, env, "pointer", "J");

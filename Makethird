@@ -386,6 +386,21 @@ generate: thirdparty/extract/src/docx_template.c
 
 endif
 
+# --- LIBWEBP ---
+
+ifeq ($(HAVE_LIBWEBP),yes)
+  THIRD_CFLAGS += $(WEBP_CFLAGS)
+  THIRD_SRC += $(WEBP_SRC)
+
+$(OUT)/thirdparty/libwebp/src/dec/%.o : thirdparty/libwebp/src/dec/%.c
+	$(CC_CMD) $(WARNING_CFLAGS) $(WEBP_CFLAGS) $(WEBP_BUILD_CFLAGS)
+$(OUT)/thirdparty/libwebp/src/dsp/%.o : thirdparty/libwebp/src/dsp/%.c
+	$(CC_CMD) $(WARNING_CFLAGS) $(WEBP_CFLAGS) $(WEBP_BUILD_CFLAGS)
+$(OUT)/thirdparty/libwebp/src/utils/%.o : thirdparty/libwebp/src/utils/%.c
+	$(CC_CMD) $(WARNING_CFLAGS) $(WEBP_CFLAGS) $(WEBP_BUILD_CFLAGS)
+
+endif
+
 # --- LIBARCHIVE ---
 
 ifeq ($(HAVE_LIBARCHIVE),yes)

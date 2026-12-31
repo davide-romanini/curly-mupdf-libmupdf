@@ -1057,3 +1057,82 @@ EXTRACT_SRC += thirdparty/extract/src/sys.c
 EXTRACT_SRC += thirdparty/extract/src/text.c
 EXTRACT_SRC += thirdparty/extract/src/xml.c
 EXTRACT_SRC += thirdparty/extract/src/zip.c
+
+# --- WEBP ---
+
+WEBP_CFLAGS += -Ithirdparty/libwebp/ -Ithirdparty/libwebp/src
+
+WEBP_BUILD_CFLAGS += -DHAVE_MALLOC_H -DHAVE_PTHREAD -DWEBP_USE_THREAD -fvisibility=hidden -finline-functions -ffast-math -ffunction-sections -fdata-sections
+
+# dec
+WEBP_SRC += thirdparty/libwebp/src/dec/alpha_dec.c
+WEBP_SRC += thirdparty/libwebp/src/dec/buffer_dec.c
+WEBP_SRC += thirdparty/libwebp/src/dec/frame_dec.c
+WEBP_SRC += thirdparty/libwebp/src/dec/idec_dec.c
+WEBP_SRC += thirdparty/libwebp/src/dec/io_dec.c
+WEBP_SRC += thirdparty/libwebp/src/dec/quant_dec.c
+WEBP_SRC += thirdparty/libwebp/src/dec/tree_dec.c
+WEBP_SRC += thirdparty/libwebp/src/dec/vp8_dec.c
+WEBP_SRC += thirdparty/libwebp/src/dec/vp8l_dec.c
+WEBP_SRC += thirdparty/libwebp/src/dec/webp_dec.c
+# dsp dec
+WEBP_SRC += thirdparty/libwebp/src/dsp/alpha_processing.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/alpha_processing_mips_dsp_r2.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/alpha_processing_neon.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/alpha_processing_sse2.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/alpha_processing_sse41.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/cpu.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/dec.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/dec_clip_tables.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/dec_mips32.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/dec_mips_dsp_r2.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/dec_msa.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/dec_neon.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/dec_sse2.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/dec_sse41.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/filters.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/filters_mips_dsp_r2.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/filters_msa.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/filters_neon.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/filters_sse2.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/lossless.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/lossless_mips_dsp_r2.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/lossless_msa.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/lossless_neon.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/lossless_sse2.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/lossless_sse41.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/rescaler.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/rescaler_mips32.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/rescaler_mips_dsp_r2.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/rescaler_msa.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/rescaler_neon.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/rescaler_sse2.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/upsampling.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/upsampling_mips_dsp_r2.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/upsampling_msa.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/upsampling_neon.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/upsampling_sse2.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/upsampling_sse41.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/yuv.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/yuv_mips32.c
+# WEBP_SRC += thirdparty/libwebp/src/dsp/yuv_mips_dsp_r2.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/yuv_neon.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/yuv_sse2.c
+WEBP_SRC += thirdparty/libwebp/src/dsp/yuv_sse41.c
+# utils dec
+WEBP_SRC += thirdparty/libwebp/src/utils/bit_reader_utils.c
+WEBP_SRC += thirdparty/libwebp/src/utils/color_cache_utils.c
+WEBP_SRC += thirdparty/libwebp/src/utils/filters_utils.c
+WEBP_SRC += thirdparty/libwebp/src/utils/huffman_utils.c
+WEBP_SRC += thirdparty/libwebp/src/utils/palette.c
+WEBP_SRC += thirdparty/libwebp/src/utils/quant_levels_dec_utils.c
+WEBP_SRC += thirdparty/libwebp/src/utils/random_utils.c
+WEBP_SRC += thirdparty/libwebp/src/utils/rescaler_utils.c
+WEBP_SRC += thirdparty/libwebp/src/utils/thread_utils.c
+WEBP_SRC += thirdparty/libwebp/src/utils/utils.c
+ifeq ($(HAVE_NEON),yes)
+WEBP_BUILD_CFLAGS += -DWEBP_HAVE_NEON
+endif
+ifeq ($(HAVE_SSE4_1),yes)
+WEBP_BUILD_CFLAGS += -DWEBP_HAVE_SSE41
+endif
